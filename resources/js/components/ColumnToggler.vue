@@ -7,9 +7,8 @@
         <Button
             :variant="isDirty ? 'solid' : 'ghost'"
             padding="tight"
-            icon="adjustments-vertical"
+            icon="view-columns"
             trailing-icon="chevron-down"
-            :label="isDirty > 0 ? dirtyCount : ''"
             :aria-label="__('Columns Dropdown')"
         />
 
@@ -34,7 +33,7 @@
                         </div>
 
                         <h3 class="p-3 px-4 text-xs uppercase font-bold tracking-wide flex justify-between items-center">
-                            {{ __('Toggle Columns') }}
+                            {{ enableSorting ? __('Toggle & Reorder Columns') : __('Toggle Columns') }}
                         </h3>
 
                         <Draggable
@@ -57,7 +56,7 @@
 
                                         <div>{{ element.label }}</div>
 
-                                        <DragIcon v-if="enableSorting" class="text-gray-200 dark:text-gray-800"/>
+                                        <DragIcon v-if="enableSorting" class="cursor-grab text-gray-500 dark:text-gray-400"/>
 
                                     </div>
 
@@ -81,7 +80,7 @@
 
 <script>
 
-    import { getStateFromLocalStorage } from './ColumnToggler'
+    import { getState } from './ColumnToggler'
     import cloneDeep from 'lodash/cloneDeep'
     import Draggable from 'vuedraggable'
     import DragIcon from './DragIcon.vue'
@@ -99,28 +98,6 @@
             }
         },
         computed: {
-            dirtyCount() {
-
-                const indexes = Object.keys(this.state)
-
-                let count = indexes
-                    .filter(index => this.state[ index ].attribute !== this.originalState[ index ].attribute)
-                    .length ? 1 : 0
-
-                for (const index of indexes) {
-
-                    const original = this.originalState[ index ]
-                    const fromState = this.state.find(item => item.attribute === original.attribute)
-
-                    if (original?.visible !== fromState?.visible) {
-                        count++
-                    }
-
-                }
-
-                return count
-
-            },
             isDirty() {
 
                 for (const index in this.originalState) {
@@ -143,19 +120,19 @@
             },
         },
         watch: {
-            async 'tableToolbar.resources'(resources) {
+            'tableToolbar.resources'(resources) {
 
                 const attributes = resources[ 0 ]?.columnToggler
 
                 if (attributes) {
 
-                    let localStorageState = await getStateFromLocalStorage(this.tableToolbar.resourceName)
-                    if (localStorageState && this.isDifferentState(attributes, localStorageState)) {
-                        localStorageState = attributes
+                    let savedState = getState(this.tableToolbar.resourceName, this.tableToolbar.lens)
+                    if (savedState && this.isDifferentState(attributes, savedState)) {
+                        savedState = attributes
                     }
 
                     this.originalState = cloneDeep(attributes)
-                    this.state = localStorageState ?? attributes
+                    this.state = savedState ?? attributes
 
                 }
 

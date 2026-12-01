@@ -66,6 +66,8 @@ Done, now a new icon will appear in the top right corner of any table resource.
   <img alt="Column Toggler in Action" src="https://raw.githubusercontent.com/dcasia/column-toggler/main/screenshots/bar-light.png">
 </picture>
 
+Drag the handles in the dropdown to reorder the columns.
+
 ## Configuration
 
 You can enable / disable column sorting by adding the following to your `config/nova.php` file:
@@ -78,6 +80,43 @@ You can enable / disable column sorting by adding the following to your `config/
         'enable_sorting' => false,
     ]
 ]
+```
+
+### Storing the column settings on the user
+
+By default, the column order and visibility are stored in the browser's `localStorage`. To have them follow your users
+across browsers and devices, store them in the database instead. Add a JSON column to the table of your Nova user model:
+
+```php
+Schema::table('users', function (Blueprint $table) {
+    $table->json('column_toggler')->nullable();
+});
+```
+
+Then set the name of that column in your `config/nova.php` file:
+
+```php
+// config/nova.php
+
+'vendors' => [
+    'column_toggler' => [
+        'user_column' => 'column_toggler',
+    ]
+]
+```
+
+Nova includes the serialized user model in every page, so add the column to the `$hidden` attributes of your user model.
+Settings that were previously stored in `localStorage` are not imported.
+
+## Development
+
+Requires a Laravel Nova license (`composer config http-basic.nova.laravel.com <email> <license-key>`).
+
+```
+composer install
+npm install
+npm run production
+composer run serve
 ```
 
 ## ⭐️ Show Your Support

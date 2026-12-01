@@ -1,7 +1,9 @@
 let mix = require('laravel-mix')
+let NovaExtension = require('laravel-nova-devtool')
 
-require('./nova.mix')
 require('mix-tailwindcss')
+
+mix.extend('nova', new NovaExtension())
 
 mix
   .setPublicPath('dist')

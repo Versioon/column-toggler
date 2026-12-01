@@ -1,5 +1,6 @@
 import isEqual from 'lodash/isEqual'
 import cloneDeep from 'lodash/cloneDeep'
+import { useLocalization } from 'laravel-nova'
 
 export function toList(state) {
     return state.filter(({visible}) => visible).map(({attribute}) => attribute)
@@ -13,28 +14,59 @@ export function decode(state) {
     return state ? JSON.parse(decodeURIComponent(escape(atob(state)))) : null
 }
 
-export async function getStateFromLocalStorage(cacheKey) {
+// Saves made since the page was loaded, because navigating back restores an older Nova.config().
+const savedStates = {}
 
-    const value = localStorage.getItem(await generateCacheKey(cacheKey))
+// Saves are sent one at a time, so that the last change made is also the last one to be stored.
+let saveQueue = Promise.resolve()
 
-    if (value === null) {
+// Impersonating switches the user without reloading the page, so this must not be shared between users.
+function savedStateKey(key) {
+    return `${Nova.config('userId')}/${key}`
+}
+
+export function getState(resourceName, lens) {
+
+    const key = generateCacheKey(resourceName, lens)
+    const userState = Nova.config('column_toggler').state
+
+    if (userState) {
+        return cloneDeep(savedStates[savedStateKey(key)] ?? userState[key] ?? true)
+    }
+
+    try {
+        return decode(localStorage.getItem(key)) ?? true
+    } catch {
+        // Runs inside data(), so unreadable state must not take the whole table down with it.
         return true
     }
 
-    return decode(value)
+}
+
+export function saveState(state, resourceName, lens) {
+
+    const key = generateCacheKey(resourceName, lens)
+
+    if (!Nova.config('column_toggler').state) {
+        localStorage.setItem(key, encode(state))
+        return
+    }
+
+    const payload = cloneDeep(state)
+
+    savedStates[savedStateKey(key)] = payload
+
+    saveQueue = saveQueue
+        .then(() => Nova.request().put('/nova-vendor/column-toggler', { key, state: payload }))
+        .catch(() => Nova.error(useLocalization().__('The column settings could not be saved.')))
 
 }
 
-export async function saveStateToLocalStorage(state, cacheKey) {
-    localStorage.setItem(await generateCacheKey(cacheKey), encode(state))
-}
-
-
-export async function generateCacheKey(cacheKey) {
+export function generateCacheKey(resourceName, lens) {
     return [
         'column-toggler',
-        cacheKey,
-        (await Nova.$router.decryptHistory()).props?.lens,
+        resourceName,
+        lens,
         Nova.config('column_toggler').enable_sorting,
     ].join('/')
 }
@@ -54,26 +86,23 @@ export function registerMixin(component) {
         unmounted() {
             Nova.$off(this.columnTogglerEventKey, this.columnTogglerOnStateChange)
         },
-        async beforeMount() {
-            this.columnTogglerState = await  getStateFromLocalStorage(this.resourceName)
-        },
         data() {
             return {
-                columnTogglerState: true,
+                columnTogglerState: getState(this.resourceName, this.lens),
             }
         },
         methods: {
-            async columnTogglerOnStateChange(state) {
+            columnTogglerOnStateChange(state) {
 
                 const currentState = this.columnTogglerState
 
                 if (isEqual(state, currentState) === false) {
 
-                    await saveStateToLocalStorage(state, this.resourceName)
-
                     this.columnTogglerState = cloneDeep(state)
 
+                    // Otherwise these are just the defaults of the very first request, not a change made by the user.
                     if (currentState !== true) {
+                        saveState(state, this.resourceName, this.lens)
                         this.getResources()
                     }
 
