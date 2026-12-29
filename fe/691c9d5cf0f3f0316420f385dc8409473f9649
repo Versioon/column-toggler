@@ -1,0 +1,29 @@
+README.md
+  s_6d2c2927680bb2::t_55e6421830540a 111-117
+dist/js/tool.js
+  s_6d2c2927680bb2::t_5dbf02b417e2d5 2
+resources/js/components/ColumnToggler.js
+  s_6d2c2927680bb2::t_4f4d9201aa106e 28,30,46,48,65,71-72,93,107
+resources/js/components/ColumnToggler.vue
+  s_6d2c2927680bb2::t_7f92e17b23c214 84,109,124,132-136,138,140-141,143-145
+resources/js/components/mergeState.js
+  s_6d2c2927680bb2::t_45c69e8e9fb577 1-19
+tests/merge-state.mjs
+  s_6d2c2927680bb2::t_613a3fd7bcb217 1-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fe691c9d5cf0f3f0316420f385dc8409473f9649",
+  "prompts": {},
+  "sessions": {
+    "s_6d2c2927680bb2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "168a57d8-49c2-4e15-b2ce-790500ef9d60",
+        "model": "unknown"
+      },
+      "human_author": "Tarvo Reinpalu <tarvo@versioon.ee>"
+    }
+  }
+}
