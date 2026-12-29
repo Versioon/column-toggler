@@ -108,6 +108,13 @@ Then set the name of that column in your `config/nova.php` file:
 Nova includes the serialized user model in every page, so add the column to the `$hidden` attributes of your user model.
 Settings that were previously stored in `localStorage` are not imported.
 
+If several applications share the same users table, give each of them its own column.
+
+## When the columns change
+
+Users keep their order and visibility when the fields of a resource change: new columns appear at their default position
+and removed ones are dropped. Relationship tables are remembered separately from the index of the same resource.
+
 ## Development
 
 Requires a Laravel Nova license (`composer config http-basic.nova.laravel.com <email> <license-key>`).

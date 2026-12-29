@@ -25,9 +25,9 @@ function savedStateKey(key) {
     return `${Nova.config('userId')}/${key}`
 }
 
-export function getState(resourceName, lens) {
+export function getState(...table) {
 
-    const key = generateCacheKey(resourceName, lens)
+    const key = generateCacheKey(...table)
     const userState = Nova.config('column_toggler').state
 
     if (userState) {
@@ -43,9 +43,9 @@ export function getState(resourceName, lens) {
 
 }
 
-export function saveState(state, resourceName, lens) {
+export function saveState(state, ...table) {
 
-    const key = generateCacheKey(resourceName, lens)
+    const key = generateCacheKey(...table)
 
     if (!Nova.config('column_toggler').state) {
         localStorage.setItem(key, encode(state))
@@ -62,12 +62,14 @@ export function saveState(state, resourceName, lens) {
 
 }
 
-export function generateCacheKey(resourceName, lens) {
+export function generateCacheKey(resourceName, lens, viaResource, viaRelationship) {
     return [
         'column-toggler',
         resourceName,
         lens,
         Nova.config('column_toggler').enable_sorting,
+        // Relationship tables have other columns than the index, e.g. without the one of the parent resource.
+        ...(viaRelationship ? [viaResource, viaRelationship] : []),
     ].join('/')
 }
 
@@ -88,7 +90,7 @@ export function registerMixin(component) {
         },
         data() {
             return {
-                columnTogglerState: getState(this.resourceName, this.lens),
+                columnTogglerState: getState(this.resourceName, this.lens, this.viaResource, this.viaRelationship),
             }
         },
         methods: {
@@ -102,7 +104,7 @@ export function registerMixin(component) {
 
                     // Otherwise these are just the defaults of the very first request, not a change made by the user.
                     if (currentState !== true) {
-                        saveState(state, this.resourceName, this.lens)
+                        saveState(state, this.resourceName, this.lens, this.viaResource, this.viaRelationship)
                         this.getResources()
                     }
 

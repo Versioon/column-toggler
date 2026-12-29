@@ -81,6 +81,7 @@
 <script>
 
     import { getState } from './ColumnToggler'
+    import { mergeState } from './mergeState'
     import cloneDeep from 'lodash/cloneDeep'
     import Draggable from 'vuedraggable'
     import DragIcon from './DragIcon.vue'
@@ -105,7 +106,7 @@
                     const original = this.originalState[ index ]
                     const fromState = this.state.find(element => element.attribute === original.attribute)
 
-                    if (original.attribute !== this.state[ index ].attribute) {
+                    if (original.attribute !== this.state[ index ]?.attribute) {
                         return true
                     }
 
@@ -120,23 +121,7 @@
             },
         },
         watch: {
-            'tableToolbar.resources'(resources) {
-
-                const attributes = resources[ 0 ]?.columnToggler
-
-                if (attributes) {
-
-                    let savedState = getState(this.tableToolbar.resourceName, this.tableToolbar.lens)
-                    if (savedState && this.isDifferentState(attributes, savedState)) {
-                        savedState = attributes
-                    }
-
-                    this.originalState = cloneDeep(attributes)
-                    this.state = savedState ?? attributes
-
-                }
-
-            },
+            'tableToolbar.resources': 'loadState',
             state: {
                 deep: true,
                 handler(state) {
@@ -144,21 +129,21 @@
                 },
             },
         },
+        created() {
+            // Nova mounts the toolbar once the first resources are already there. Not an immediate watcher, because
+            // that runs before the state watcher exists and the table would never receive the initial state.
+            this.loadState()
+        },
         methods: {
-            isDifferentState(state, cacheState) {
+            loadState() {
 
-                if (!Array.isArray(state) || !Array.isArray(cacheState) || typeof state !== typeof cacheState) {
-                    return true
+                const { resources, resourceName, lens, viaResource, actionQueryString } = this.tableToolbar
+                const columns = resources[ 0 ]?.columnToggler
+
+                if (columns) {
+                    this.originalState = cloneDeep(columns)
+                    this.state = mergeState(getState(resourceName, lens, viaResource, actionQueryString?.viaRelationship), columns)
                 }
-
-                const stateKeys = state.map(state => state.attribute)
-                const cacheStateKeys = cacheState.map(state => state.attribute)
-
-                if (stateKeys.length !== cacheStateKeys.length) {
-                    return true
-                }
-
-                return stateKeys.some(key => !cacheStateKeys.includes(key))
 
             },
             handleRestoreDefaultClick() {
